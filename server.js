@@ -10,33 +10,57 @@ const wss = new WebSocket.Server({ server });
 
 let clients = [];
 
-wss.on("connection", (ws) => {
-  console.log("📱 Android connected");
+// Khi Android kết nối
+wss.on("connection", (ws, req) => {
+  const ip = req.socket.remoteAddress;
+  console.log("📱 Android connected:", ip);
+
   clients.push(ws);
 
   ws.on("close", () => {
     clients = clients.filter(c => c !== ws);
-    console.log("❌ Disconnected");
+    console.log("❌ Disconnected:", ip);
   });
 });
 
-// API test rung
+
+// ====== ROUTE WEB ======
+
+// Trang chủ
+app.get("/", (req, res) => {
+  res.send(`
+    <h2>🚀 Server đang chạy</h2>
+    <p>📱 Client online: ${clients.length}</p>
+    <a href="/ring">📳 Test rung</a><br>
+    <a href="/audio">🔊 Test âm thanh</a>
+  `);
+});
+
+// Rung
 app.get("/ring", (req, res) => {
   clients.forEach(ws => {
     ws.send(JSON.stringify({ action: "ring" }));
   });
-  res.send("📳 Sent ring");
+  res.send(`📳 Đã gửi lệnh rung (${clients.length} máy)`);
 });
 
-// API test âm thanh
+// Âm thanh
 app.get("/audio", (req, res) => {
   clients.forEach(ws => {
     ws.send(JSON.stringify({ action: "audio" }));
   });
-  res.send("🔊 Sent audio");
+  res.send(`🔊 Đã gửi lệnh âm thanh (${clients.length} máy)`);
 });
 
-// PORT cực kỳ quan trọng
+// Kiểm tra số máy
+app.get("/clients", (req, res) => {
+  res.json({
+    online: clients.length
+  });
+});
+
+
+// ====== CHẠY SERVER ======
 const PORT = process.env.PORT || 3000;
 
 server.listen(PORT, () => {
